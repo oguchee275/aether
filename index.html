@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .sky-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1a1f3a 0%, #2d5f8d 40%, #87ceeb 100%);
+            z-index: 0;
+        }
+
+        .sky-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+        }
+
+        .glass-sm {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: rgba(255, 255, 255, 0.95);
+            text-transform: uppercase;
+            tracking: tight;
+        }
+
+        .search-container {
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            outline: none;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 20px rgba(100, 200, 255, 0.2);
+        }
+
+        .current-weather {
+            display: flex;
+            gap: 3rem;
+            margin-bottom: 3rem;
+            align-items: flex-start;
+        }
+
+        .weather-main {
+            flex: 1;
+        }
+
+        .weather-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .weather-info {
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        .city-name {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .weather-condition {
+            font-size: 1.125rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.3px;
+        }
+
+        .temp-range {
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 0.2px;
+        }
+
+        .current-temp {
+            font-size: 5rem;
+            font-weight: 300;
+            line-height: 1;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            letter-spacing: -2px;
+        }
+
+        .weather-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.1));
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .detail-card {
+            padding: 1.5rem;
+            text-align: center;
+            border-radius: 20px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .detail-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .detail-label {
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            letter-spacing: -0.3px;
+        }
+
+        .forecast-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 1.25rem;
+            letter-spacing: -0.3px;
+        }
+
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 1rem;
+            max-width: 100%;
+        }
+
+        .forecast-card {
+            padding: 1.25rem;
+            text-align: center;
+            border-radius: 18px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .forecast-card:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .forecast-day {
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.2px;
+        }
+
+        .forecast-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .forecast-temp {
+            font-size: 1.125rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+
+        .forecast-high {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .forecast-low {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .current-weather {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .city-name {
+                font-size: 2rem;
+            }
+
+            .current-temp {
+                font-size: 3.5rem;
+            }
+
+            .details-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .forecast-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .container {
+                padding: 1.25rem;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: stretch;
+                margin-bottom: 2rem;
+            }
+
+            .search-container {
+                max-width: none;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="sky-bg"></div>
+    <div class="container">
+        <header>
+            <div class="logo">Weather</div>
+            <div class="search-container">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    placeholder="Search for a city..." 
+                    id="searchInput"
+                    autocomplete="off"
+                >
+            </div>
+        </header>
+
+        <div id="weatherContent" class="fade-in">
+            <!-- Current Weather Section -->
+            <div class="current-weather">
+                <div class="weather-main">
+                    <div class="glass" style="padding: 2.5rem;">
+                        <div class="weather-card">
+                            <div class="weather-info">
+                                <div class="city-name" id="cityName">San Francisco</div>
+                                <div class="weather-condition" id="condition">Partly Cloudy</div>
+                                <div class="temp-range">
+                                    <span id="highTemp">72°</span> / <span id="lowTemp">58°</span>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="weather-icon" id="mainIcon">⛅</div>
+                                <div class="current-temp" id="currentTemp">68°</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details Grid -->
+            <div class="details-grid" id="detailsGrid">
+                <div class="detail-card glass-sm">
+                    <div class="detail-label">Humidity</div>
+                    <div class="detail-value" id="humidity">65%</div>
+                </div>
+                <div class="detail-card glass-sm">
+                    <div class="detail-label">Wind Speed</div>
+                    <div class="detail-value" id="wind">12 mph</div>
+                </div>
+                <div class="detail-card glass-sm">
+                    <div class="detail-label">UV Index</div>
+                    <div class="detail-value" id="uv">6</div>
+                </div>
+                <div class="detail-card glass-sm">
+                    <div class="detail-label">Visibility</div>
+                    <div class="detail-value" id="visibility">10 mi</div>
+                </div>
+            </div>
+
+            <!-- 5-Day Forecast -->
+            <div class="forecast-section">
+                <div class="section-title">5-Day Forecast</div>
+                <div class="forecast-grid" id="forecastGrid">
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">Tomorrow</div>
+                        <div class="forecast-icon">⛅</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">72°</span>
+                            <div class="forecast-low">58°</div>
+                        </div>
+                    </div>
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">Thursday</div>
+                        <div class="forecast-icon">☀️</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">75°</span>
+                            <div class="forecast-low">60°</div>
+                        </div>
+                    </div>
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">Friday</div>
+                        <div class="forecast-icon">☀️</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">74°</span>
+                            <div class="forecast-low">59°</div>
+                        </div>
+                    </div>
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">Saturday</div>
+                        <div class="forecast-icon">🌤️</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">70°</span>
+                            <div class="forecast-low">56°</div>
+                        </div>
+                    </div>
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">Sunday</div>
+                        <div class="forecast-icon">🌦️</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">68°</span>
+                            <div class="forecast-low">54°</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock weather data for different cities
+        const weatherData = {
+            'San Francisco': {
+                city: 'San Francisco',
+                temp: 68,
+                high: 72,
+                low: 58,
+                condition: 'Partly Cloudy',
+                humidity: 65,
+                wind: 12,
+                uv: 6,
+                visibility: 10,
+                icon: '⛅',
+                forecast: [
+                    { day: 'Tomorrow', high: 72, low: 58, icon: '⛅' },
+                    { day: 'Thursday', high: 75, low: 60, icon: '☀️' },
+                    { day: 'Friday', high: 74, low: 59, icon: '☀️' },
+                    { day: 'Saturday', high: 70, low: 56, icon: '🌤️' },
+                    { day: 'Sunday', high: 68, low: 54, icon: '🌦️' }
+                ]
+            },
+            'New York': {
+                city: 'New York',
+                temp: 52,
+                high: 58,
+                low: 45,
+                condition: 'Cloudy',
+                humidity: 72,
+                wind: 18,
+                uv: 3,
+                visibility: 8,
+                icon: '☁️',
+                forecast: [
+                    { day: 'Tomorrow', high: 55, low: 46, icon: '☁️' },
+                    { day: 'Thursday', high: 60, low: 48, icon: '⛅' },
+                    { day: 'Friday', high: 62, low: 50, icon: '☀️' },
+                    { day: 'Saturday', high: 58, low: 47, icon: '☁️' },
+                    { day: 'Sunday', high: 54, low: 44, icon: '🌧️' }
+                ]
+            },
+            'Los Angeles': {
+                city: 'Los Angeles',
+                temp: 75,
+                high: 81,
+                low: 65,
+                condition: 'Sunny',
+                humidity: 45,
+                wind: 8,
+                uv: 8,
+                visibility: 12,
+                icon: '☀️',
+                forecast: [
+                    { day: 'Tomorrow', high: 82, low: 66, icon: '☀️' },
+                    { day: 'Thursday', high: 80, low: 64, icon: '☀️' },
+                    { day: 'Friday', high: 79, low: 63, icon: '☀️' },
+                    { day: 'Saturday', high: 76, low: 62, icon: '🌤️' },
+                    { day: 'Sunday', high: 74, low: 61, icon: '⛅' }
+                ]
+            },
+            'Seattle': {
+                city: 'Seattle',
+                temp: 48,
+                high: 52,
+                low: 42,
+                condition: 'Rainy',
+                humidity: 85,
+                wind: 15,
+                uv: 2,
+                visibility: 6,
+                icon: '🌧️',
+                forecast: [
+                    { day: 'Tomorrow', high: 50, low: 43, icon: '🌧️' },
+                    { day: 'Thursday', high: 53, low: 44, icon: '🌦️' },
+                    { day: 'Friday', high: 55, low: 45, icon: '⛅' },
+                    { day: 'Saturday', high: 52, low: 43, icon: '☁️' },
+                    { day: 'Sunday', high: 50, low: 42, icon: '🌧️' }
+                ]
+            },
+            'Miami': {
+                city: 'Miami',
+                temp: 82,
+                high: 88,
+                low: 76,
+                condition: 'Sunny',
+                humidity: 70,
+                wind: 10,
+                uv: 9,
+                visibility: 11,
+                icon: '☀️',
+                forecast: [
+                    { day: 'Tomorrow', high: 89, low: 77, icon: '☀️' },
+                    { day: 'Thursday', high: 87, low: 75, icon: '☀️' },
+                    { day: 'Friday', high: 86, low: 74, icon: '🌤️' },
+                    { day: 'Saturday', high: 84, low: 73, icon: '🌦️' },
+                    { day: 'Sunday', high: 83, low: 72, icon: '⛅' }
+                ]
+            }
+        };
+
+        const searchInput = document.getElementById('searchInput');
+        const weatherContent = document.getElementById('weatherContent');
+
+        function updateWeather(data) {
+            // Fade out
+            weatherContent.style.opacity = '0';
+            weatherContent.style.transform = 'translateY(10px)';
+
+            setTimeout(() => {
+                document.getElementById('cityName').textContent = data.city;
+                document.getElementById('currentTemp').textContent = `${data.temp}°`;
+                document.getElementById('condition').textContent = data.condition;
+                document.getElementById('highTemp').textContent = `${data.high}°`;
+                document.getElementById('lowTemp').textContent = `${data.low}°`;
+                document.getElementById('mainIcon').textContent = data.icon;
+                
+                document.getElementById('humidity').textContent = `${data.humidity}%`;
+                document.getElementById('wind').textContent = `${data.wind} mph`;
+                document.getElementById('uv').textContent = data.uv;
+                document.getElementById('visibility').textContent = `${data.visibility} mi`;
+
+                // Update forecast
+                const forecastGrid = document.getElementById('forecastGrid');
+                forecastGrid.innerHTML = data.forecast.map(day => `
+                    <div class="forecast-card glass-sm">
+                        <div class="forecast-day">${day.day}</div>
+                        <div class="forecast-icon">${day.icon}</div>
+                        <div class="forecast-temp">
+                            <span class="forecast-high">${day.high}°</span>
+                            <div class="forecast-low">${day.low}°</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Fade in
+                weatherContent.style.opacity = '1';
+                weatherContent.style.transform = 'translateY(0)';
+            }, 200);
+        }
+
+        // Search functionality
+        searchInput.addEventListener('input', (e) => {
+            const value = e.target.value.trim();
+            const matchedCity = Object.keys(weatherData).find(city => 
+                city.toLowerCase().startsWith(value.toLowerCase())
+            );
+            
+            if (matchedCity && value) {
+                updateWeather(weatherData[matchedCity]);
+                searchInput.value = '';
+            }
+        });
+
+        // Initialize with San Francisco
+        updateWeather(weatherData['San Francisco']);
+
+        // Add smooth transition styles
+        weatherContent.style.transition = 'all 0.3s ease-out';
+        weatherContent.style.opacity = '1';
+    </script>
+</body>
+</html>
